@@ -24,6 +24,18 @@ Also keep `.cursor-plugin/plugin.json`'s `"version"` in sync with the Claude
 manifest — the two packages ship from the same repo and are expected to move
 together.
 
+## [0.12.0] - 2026-12-04
+
+Studio prep: put a prep doc into a studio's teleprompter script (STU-5255).
+
+- **New `studio-prep` skill.** It finds the studio slug with
+  `platform_list_studios`, reads the saved script with `studio_get_script`, and
+  writes it with `studio_set_script`: plain `text` or prompter `html`, `replace`
+  or `append`, and `scope` `studio` for the studio default script, or an
+  `eventId` for one event's script once event prep is enabled for the studio.
+  Both tools are host only.
+- The gateway exposes only these two tools from studio-mcp, as `studio_*`.
+
 ## [0.11.0] - 2026-11-25
 
 Exports come with a thumbnail link too (AGT-1930).
