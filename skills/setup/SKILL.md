@@ -73,7 +73,7 @@ endpoint and OAuth directly.
 
 Two independent things have to be true:
 
-1. **The plugin is installed and enabled.** This supplies the four Riverside
+1. **The plugin is installed and enabled.** This supplies the five Riverside
    skills — the guidance the model follows.
 2. **The Riverside app is enabled, connected, and signed in.** This supplies the
    tools themselves. Find Riverside among the host's apps or connectors and

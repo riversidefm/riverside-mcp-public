@@ -16,7 +16,7 @@ Riverside is also packaged for the Cursor marketplace (`.cursor-plugin/plugin.js
 
 ## ChatGPT and Codex
 
-Riverside is packaged for ChatGPT and Codex too (`.codex-plugin/plugin.json`), sharing the same four skills.
+Riverside is packaged for ChatGPT and Codex too (`.codex-plugin/plugin.json`), sharing the same five skills.
 
 Until Riverside appears in the official directory, connect the tools manually:
 
@@ -51,6 +51,13 @@ Turn recordings into edits, then cut, clean up, caption, lay out, and brand them
 - "Turn yesterday's recording into an edit and remove the filler words"
 - "Cut this down to the part where we talk about pricing and add captions"
 - "Apply my studio's brand kit to this edit"
+
+### Studio Prep
+
+Load a prep doc, outline, or talking points into a studio's teleprompter script, for the studio or for one scheduled event. Host only.
+
+- "Import this prep doc into my podcast studio's script"
+- "Add these three questions to the end of the script"
 
 ### Social Publishing
 
