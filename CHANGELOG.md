@@ -29,8 +29,8 @@ together.
 Studio prep: put a prep doc into a studio's teleprompter script (STU-5255).
 
 - **New `studio-prep` skill.** It finds the studio slug with
-  `platform_list_studios`, reads the saved script with `studio_get_script`, and
-  writes it with `studio_set_script`: plain `text` or prompter `html`, `replace`
+  `platform_list_studios`, picks the target first, reads the script of that
+  same target with `studio_get_script`, and writes it with `studio_set_script`: plain `text` or prompter `html`, `replace`
   or `append`, and `scope` `studio` for the studio default script, or an
   `eventId` for one event's script once event prep is enabled for the studio.
   Both tools are host only.
