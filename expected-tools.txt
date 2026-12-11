@@ -84,6 +84,15 @@
 #   (riversidefm/editing-service#1329, AGT-1930). Confirmed by an authenticated
 #   tools/call on production. No tool added or renamed; the list below is
 #   unchanged.
+#
+# ADDED: 2026-12-04 — `studio_get_script` and `studio_set_script` (71 tools;
+#   new `studio_` namespace, STU-5255). Listed ahead of the live surface, not
+#   from a tools/list capture: this gate fails any tool name a skill mentions
+#   and this list omits, so the names had to be here before the 0.12.0
+#   studio-prep skill could reference them. MERGE ORDER: merge this only after
+#   the production gateway serves both names (studio-mcp in the prod
+#   agentgateway allowlist, behind a Deny rule that admits only these two
+#   tools). Name-for-name addition only; nothing else was re-verified.
 
 editing_add_lower_third
 editing_add_text_overlay
@@ -154,3 +163,5 @@ social_get_upload_status
 social_list_uploads
 social_update_upload
 social_upload_create
+studio_get_script
+studio_set_script

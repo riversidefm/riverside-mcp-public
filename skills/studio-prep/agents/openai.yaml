@@ -1,0 +1,12 @@
+interface:
+  display_name: "Studio Prep"
+  short_description: "Load a prep doc into a studio script"
+  default_prompt: "Import my prep doc into my Riverside studio's teleprompter script."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "riverside"
+      description: "Riverside MCP server — read and write the teleprompter script of a studio or of one of its events (host only)"
+      transport: "streamable_http"
+      url: "https://mcp.riverside.com/mcp"
