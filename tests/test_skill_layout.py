@@ -10,6 +10,11 @@ from pathlib import Path
 
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT / "tests"))
+
+from test_validate_openai_package import build_package, write_json  # noqa: E402
+
+
 GATES = ("cursor_package", "openai_package", "skill_references", "tool_names")
 
 
@@ -18,17 +23,19 @@ class SkillLayoutTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        for directory in (
-            "scripts", ".claude-plugin", ".cursor-plugin", ".codex-plugin",
-            "agents", "assets", "skills",
-        ):
-            shutil.copytree(REPO_ROOT / directory, self.root / directory, symlinks=True)
-        for name in (".mcp.json", "mcp.json", "expected-tools.txt", "README.md"):
-            shutil.copyfile(REPO_ROOT / name, self.root / name)
+        # Generate all mutable files here. A checkout can contain symlinks,
+        # so never rewrite a copy of its manifests or skill tree.
+        build_package(self.root, claude_version="1.0.0", version="1.0.0")
+        write_json(self.root / ".cursor-plugin/plugin.json", {
+            "name": "riverside", "version": "1.0.0", "license": "MIT",
+            "description": "Layout fixture", "skills": "skills/", "mcpServers": "mcp.json",
+        })
+        (self.root / "expected-tools.txt").write_text("editing_set_captions\n")
+        shutil.copytree(REPO_ROOT / "scripts", self.root / "scripts", symlinks=True)
 
     def run_gate(self, gate: str, expected: int) -> str:
         result = subprocess.run(
-            [sys.executable, f"scripts/validate_{gate}.py"],
+            [sys.executable, "-B", f"scripts/validate_{gate}.py"],
             cwd=self.root, capture_output=True, text=True,
         )
         self.assertEqual(expected, result.returncode, result.stderr)
