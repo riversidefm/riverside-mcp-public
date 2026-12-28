@@ -101,6 +101,37 @@ class SkillReferenceValidatorTests(unittest.TestCase):
         self.assertEqual(0, status, errors)
         self.assertEqual([], errors)
 
+    def test_flat_skill_does_not_hide_a_nested_entrypoint(self) -> None:
+        self.assert_failed_with(
+            {
+                "skills/fixture/SKILL.md": SKILL + "[guide](references/guide.md)\n",
+                "skills/fixture/references/guide.md": "# Guide\n",
+                "skills/group/nested/SKILL.md": SKILL,
+            },
+            "skills/group/nested/SKILL.md",
+            "skills/<skill-name>/SKILL.md",
+        )
+
+    def test_nested_entry_does_not_count_as_a_bundled_skill(self) -> None:
+        self.assert_failed_with(
+            {"skills/group/nested/SKILL.md": SKILL},
+            "skills/group/nested/SKILL.md",
+            "no */SKILL.md",
+        )
+
+    def test_misplaced_entries_do_not_mask_flat_reference_errors(self) -> None:
+        self.assert_failed_with(
+            {
+                "skills/SKILL.md": SKILL,
+                "skills/fixture/SKILL.md": SKILL + "[missing](references/missing.md)\n",
+                "skills/fixture/assets/deep/SKILL.md": SKILL,
+            },
+            "skills/SKILL.md",
+            "skills/fixture/assets/deep/SKILL.md",
+            "references/missing.md",
+            "does not exist",
+        )
+
     def test_missing_local_target_reports_source_path_and_line(self) -> None:
         errors = self.assert_failed_with(
             {

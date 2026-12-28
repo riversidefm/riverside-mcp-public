@@ -12,8 +12,9 @@ silently:
   - The `skills` and `mcpServers` paths it references are relative, resolve
     to files/dirs that exist, and stay inside the repo (no `..` escape, no
     absolute paths).
-  - Every `skills/*/SKILL.md` has `name` and `description` in its frontmatter
-    (Cursor's review checklist requires this).
+  - Only `skills/<skill-name>/SKILL.md` is an entrypoint. Each one has `name`
+    and `description` in its frontmatter. The reference gate checks direct
+    links to one level of `references/*.md` under each skill.
 
 No third-party dependencies — stdlib only, so it runs in seconds.
 """
@@ -23,6 +24,8 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+
+from skill_layout import discover_skills
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -135,7 +138,11 @@ def check_frontmatter_field(skill_md: Path, frontmatter_lines: list[str], field:
 
 
 def check_skill_frontmatter(skill_md: Path) -> None:
-    text = skill_md.read_text()
+    try:
+        text = skill_md.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        fail(f"{skill_md.relative_to(REPO_ROOT)}: cannot be read as UTF-8 ({error})")
+        return
     if not text.startswith("---\n"):
         fail(f"{skill_md.relative_to(REPO_ROOT)}: missing frontmatter (must start with `---`)")
         return
@@ -183,9 +190,11 @@ def main() -> int:
     if skills_raw:
         skills_dir = resolve_relative(skills_raw, "skills")
         if skills_dir is not None:
-            skill_files = sorted(skills_dir.glob("*/SKILL.md"))
+            if skills_dir != REPO_ROOT / "skills":
+                fail(f".cursor-plugin/plugin.json: `skills` must point to skills/, got {skills_raw!r}")
+            skill_files = discover_skills(REPO_ROOT, fail)
             if not skill_files:
-                fail(f".cursor-plugin/plugin.json: `skills` ({skills_raw!r}) contains no */SKILL.md files")
+                fail("skills/: contains no */SKILL.md files")
             for skill_md in skill_files:
                 check_skill_frontmatter(skill_md)
     else:
