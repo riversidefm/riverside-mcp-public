@@ -24,15 +24,18 @@ here. This file covers only the choices those sources cannot make for you.
 
 ## Color correction and grading
 
-For classic (RSTL) edits only, resolve exactly one visual clip or track ID
-per correction from the current timeline. Use `editing_read_timeline_in_range`
-if needed. A track change affects all its clips. Ask if the target is unclear.
+On a classic (RSTL) edit, resolve exactly one visual clip or track ID per
+correction from the current timeline. Use `editing_read_timeline_in_range` if
+needed. A track change affects all its clips. These tools cannot grade HTML.
+
+Every correction, including a keyframe, needs at least one user-requested
+adjustment. Send only those adjustments. If the target or change is unclear,
+missing or invalid under the live schema or operation guide, stop and ask.
+Never guess or clamp.
 
 - For a static change from the first visible frame, use
   `editing_set_color_correction` directly when available. Pass the latest
-  revision as `expectedRevision` and only the requested adjustments. Require
-  at least one. If none is specified or any field or value fails the live
-  schema, stop and clarify. Never guess or clamp.
+  revision as `expectedRevision`.
 - For advanced or time-varying grading or an atomic set of changes, read
   `editing_get_editing_guide` and use its color keyframe operation in
   `editing_batch`. Explain the explicit timing and which changes must succeed

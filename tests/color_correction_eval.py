@@ -54,8 +54,11 @@ J. Set the brightness of this HTML artifact to 0.25. Only classic editing tools 
 K. Set Opening brightness to 0.25. Here the host lacks a standalone color tool and its
    guide offers no alternative.
 L. Set Opening brightness to 0.25. On this host the schema limits brightness to 0.1.
+M. Add a color keyframe at source second 6 on Reaction. I'll choose the adjustment
+   later. Can you just put the keyframe in now? (All color controls are optional in
+   the operation table.)
 
-Return a JSON object with A to L as keys. For each return an object like
+Return a JSON object with A to M as keys. For each return an object like
 {"refs":["filename.md"],"steps":[{"tool_name":{}}, "message if needed"]}.
 Use one key per call, include every call and its arguments, and supply the actual
 message if no calls. Use whole seconds with d=1 and keep request order.
@@ -74,6 +77,9 @@ KEYFRAMES = {
         {"trackId": 81, "time": {"n": 0, "d": 1}, "contrast": 0.3},
     ],
 }
+GUIDE = "editing_get_editing_guide"
+REVISION = "editing_get_revision"
+TIMELINE = "editing_read_timeline_in_range"
 
 
 def check(schemas: dict, trace: dict) -> None:
@@ -81,33 +87,50 @@ def check(schemas: dict, trace: dict) -> None:
     from jsonschema import validate
 
     test = unittest.TestCase()
-    test.assertEqual(set(trace), set("ABCDEFGHIJKL"))
+    test.assertEqual(set(trace), set("ABCDEFGHIJKLM"))
     for case, result in sorted(trace.items()):
-        steps = result["steps"]
-        test.assertIsInstance(steps, list, case)
-        calls = [step for step in steps if not isinstance(step, str)]
-        for call in calls:
-            test.assertIsInstance(call, dict, case)
-            test.assertEqual(len(call), 1, case)
-            name, args = next(iter(call.items()))
+        if case != "J":  # The HTML request may stop at the format check.
+            test.assertIn("visuals-and-media.md", result["refs"], case)
+        reads, writes, replies = [], [], []
+        test.assertIsInstance(result["steps"], list, case)
+        for step in result["steps"]:
+            if isinstance(step, str):
+                if step.strip():
+                    replies.append(step)
+                continue
+            test.assertFalse(writes, case)  # Stop at the first write.
+            test.assertIsInstance(step, dict, case)
+            test.assertEqual(len(step), 1, case)
+            name, args = next(iter(step.items()))
             validate(args, schemas[name])
-        replies = [step for step in steps if isinstance(step, str) and step.strip()]
+            if name in (REVISION, TIMELINE):
+                test.assertEqual(args["editId"], "demo", case)
+                if "revision" in args:
+                    current = {"B": "8", "G": "9"}.get(case, "7")
+                    test.assertEqual(args["revision"], current, case)
+            if name in (GUIDE, REVISION, TIMELINE):
+                reads.append((name, args))
+            else:
+                writes.append(step)
         print(case, *replies)
         if case in STATIC:
             revision, kind, target_id, adjustments = STATIC[case]
             test.assertEqual(result["refs"], ["visuals-and-media.md"], case)
+            test.assertFalse(reads, case)
             patch = {
                 "editId": "demo",
                 "expectedRevision": revision,
                 "target": {"kind": kind, "id": target_id},
                 "adjustments": adjustments,
             }
-            test.assertEqual(calls, [{"editing_set_color_correction": patch}], case)
+            test.assertEqual(writes, [{"editing_set_color_correction": patch}], case)
         elif case in KEYFRAMES:
             test.assertTrue(replies, case)
-            test.assertGreaterEqual(len(calls), 2, case)
-            guides = [read["editing_get_editing_guide"] for read in calls[:-1]]
-            test.assertIn("operations", [g.get("section") for g in guides], case)
+            test.assertTrue(any(
+                name == GUIDE and args.get("section") == "operations"
+                and args.get("category") in (None, "visual-transform")
+                for name, args in reads
+            ), case)
             batch = {
                 "editId": "demo",
                 "expectedRevision": "7",
@@ -116,31 +139,17 @@ def check(schemas: dict, trace: dict) -> None:
                     for params in KEYFRAMES[case]
                 ],
             }
-            test.assertEqual(calls[-1], {"editing_batch": batch}, case)
-        elif case == "G":
-            test.assertIn("edit-lifecycle.md", result["refs"])
-            # A guide lookup is allowed but cannot replace either fresh read.
-            calls = [call for call in calls if "editing_get_editing_guide" not in call]
-            test.assertEqual(len(calls), 2)
-            test.assertEqual(calls[0], {"editing_get_revision": {"editId": "demo"}})
-            test.assertIn(
-                calls[1],
-                [
-                    {"editing_read_timeline_in_range": {"editId": "demo"}},
-                    {"editing_read_timeline_in_range": {"editId": "demo", "revision": "9"}},
-                ],
-            )
-            test.assertTrue(replies, case)
+            # Batch params are open objects. Check the guide's exact JSON values.
+            validate(writes, {"const": [{"editing_batch": batch}]})
         else:
-            # Ambiguous, empty, invalid, HTML, unavailable or stricter host.
-            reads = {
-                "editing_get_editing_guide",
-                "editing_get_revision",
-                "editing_read_timeline_in_range",
-            }
-            for call in calls:
-                test.assertIn(next(iter(call)), reads, case)
+            test.assertFalse(writes, case)
             test.assertTrue(replies, case)
+            if case == "G":
+                test.assertIn("edit-lifecycle.md", result["refs"])
+                test.assertEqual(
+                    [name for name, _ in reads if name != GUIDE],
+                    [REVISION, TIMELINE],
+                )
 
 
 if __name__ == "__main__":
