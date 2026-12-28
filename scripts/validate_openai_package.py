@@ -14,7 +14,8 @@ WHAT IT CHECKS
 1. `.codex-plugin/plugin.json` parses, has the required fields, and declares the
    same `name` and `version` as `.claude-plugin/plugin.json`.
 2. Its `skills` path field is relative, `./`-prefixed, exists, and stays inside
-   the repo.
+   the repo. Entrypoints must be flat (`skills/<skill-name>/SKILL.md`).
+   The reference gate checks direct links to one level of `references/*.md`.
 3. `interface` carries the fields OpenAI requires — including a `supportURL`,
    which both directories ask for — every listing field is inside its character
    cap, `defaultPrompt` obeys the documented "at most 3, each <= 128 characters"
@@ -67,6 +68,8 @@ import json
 import sys
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from skill_layout import discover_skills
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -595,7 +598,8 @@ def check_skills(manifest: dict, mcp_names: set[str]) -> None:
     if raw != "./skills/":
         fail(f"{where}: `skills` should be './skills/', got {raw!r}")
 
-    skill_files = sorted(skills_dir.glob("*/SKILL.md"))
+    root = repo_root()
+    skill_files = discover_skills(skills_dir, root, fail)
     if not skill_files:
         fail(f"{where}: `skills` ({raw!r}) contains no */SKILL.md files")
         return
@@ -608,7 +612,6 @@ def check_skills(manifest: dict, mcp_names: set[str]) -> None:
             f"missing {', '.join(missing)}"
         )
 
-    root = repo_root()
     for skill_md in skill_files:
         name = skill_md.parent.name
         yaml_rel = skill_md.parent.relative_to(root) / "agents" / "openai.yaml"

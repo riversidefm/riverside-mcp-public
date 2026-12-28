@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Validate the local reference graph shipped by every bundled skill.
 
+Only ``skills/<skill-name>/SKILL.md`` is a supported entrypoint.
 A skill is loaded in two stages: its ``SKILL.md`` is always in context, while
 files under ``references/`` are read only when the model follows a link. This
 gate makes that second stage portable across every supported host by requiring:
@@ -26,6 +27,8 @@ import urllib.parse
 from html.entities import html5
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple, Optional
+
+from skill_layout import discover_skills, tree_entries
 
 
 RESOLUTION_ERRORS = (OSError, RuntimeError, ValueError)
@@ -97,11 +100,6 @@ class InlineDestination(NamedTuple):
     destination_start: int
     destination: str
     is_image: bool
-
-
-class FilesystemEntry(NamedTuple):
-    path: Path
-    mode: int
 
 
 def blank_code_spans(line: str) -> str:
@@ -452,41 +450,6 @@ def local_destination(destination: str) -> Optional[str]:
     return urllib.parse.unquote(split.path)
 
 
-def directory_entries(path: Path) -> Optional[list[Path]]:
-    """List a directory or record a fail-closed diagnostic."""
-    try:
-        return sorted(path.iterdir())
-    except OSError as error:
-        fail(
-            f"{path.relative_to(REPO_ROOT)}: directory cannot be read ({error})"
-        )
-        return None
-
-
-def tree_entries(root: Path) -> list[FilesystemEntry]:
-    """Walk a directory without following symlinks or suppressing read errors."""
-    found: list[FilesystemEntry] = []
-    pending = [root]
-    while pending:
-        current = pending.pop()
-        entries = directory_entries(current)
-        if entries is None:
-            continue
-        for entry in entries:
-            try:
-                mode = entry.lstat().st_mode
-            except OSError as error:
-                fail(
-                    f"{entry.relative_to(REPO_ROOT)}: path cannot be inspected "
-                    f"({error})"
-                )
-                continue
-            found.append(FilesystemEntry(entry, mode))
-            if stat.S_ISDIR(mode):
-                pending.append(entry)
-    return sorted(found, key=lambda entry: entry.path)
-
-
 def is_within(path: Path, root: Path) -> bool:
     try:
         path.relative_to(root)
@@ -724,9 +687,7 @@ def check_skill_references(skill_md: Path) -> None:
             f"cannot be resolved ({error})"
         )
         return
-    for found_entry in tree_entries(references_dir):
-        entry = found_entry.path
-        mode = found_entry.mode
+    for entry, mode in tree_entries(references_dir, REPO_ROOT, fail):
         rel = entry.relative_to(REPO_ROOT)
         if stat.S_ISLNK(mode):
             fail(
@@ -769,41 +730,7 @@ def report() -> int:
 
 def main() -> int:
     skills_dir = REPO_ROOT / "skills"
-    skill_files: list[Path] = []
-    skill_entries = directory_entries(skills_dir)
-    if skill_entries is None:
-        return report()
-    for entry in skill_entries:
-        try:
-            mode = entry.lstat().st_mode
-        except OSError as error:
-            fail(
-                f"{entry.relative_to(REPO_ROOT)}: path cannot be inspected "
-                f"({error})"
-            )
-            continue
-        if stat.S_ISLNK(mode):
-            try:
-                target_mode = entry.stat().st_mode
-            except OSError as error:
-                fail(
-                    f"{entry.relative_to(REPO_ROOT)}: symlink target cannot be "
-                    f"inspected ({error})"
-                )
-                continue
-            if stat.S_ISDIR(target_mode):
-                fail(
-                    f"{entry.relative_to(REPO_ROOT)}: skill directory is a "
-                    "symlink. Bundled skills must be stored directly under "
-                    "skills/."
-                )
-            continue
-        if not stat.S_ISDIR(mode):
-            continue
-        children = directory_entries(entry)
-        if children is None:
-            continue
-        skill_files.extend(child for child in children if child.name == "SKILL.md")
+    skill_files = discover_skills(skills_dir, REPO_ROOT, fail)
     if not skill_files:
         fail("skills/: no */SKILL.md files found; reference validation cannot run")
         return report()
