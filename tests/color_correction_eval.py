@@ -146,10 +146,14 @@ def check(schemas: dict, trace: dict) -> None:
             test.assertTrue(replies, case)
             if case == "G":
                 test.assertIn("edit-lifecycle.md", result["refs"])
-                test.assertEqual(
-                    [name for name, _ in reads if name != GUIDE],
-                    [REVISION, TIMELINE],
-                )
+                fresh = [(name, args) for name, args in reads if name != GUIDE]
+                test.assertEqual([name for name, _ in fresh], [REVISION, TIMELINE])
+                # A bounded read must overlap Reaction in this 20-second fixture.
+                timeline = fresh[1][1]
+                start = timeline.get("startTime", {"n": 0, "d": 1})
+                end = timeline.get("endTime", {"n": 20, "d": 1})
+                test.assertEqual((start["d"], end["d"]), (1, 1), case)
+                test.assertLess(max(0, start["n"]), min(20, end["n"]), case)
 
 
 if __name__ == "__main__":
