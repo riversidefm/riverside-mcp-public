@@ -252,6 +252,25 @@ class ProgressiveDisclosureContextTests(unittest.TestCase):
 
         self.assertNotIn("Read Edit lifecycle only", entrypoint)
 
+    def test_color_intents_discover_the_visuals_route_and_standalone_tool(self) -> None:
+        skill = SKILLS / "video-editing" / "SKILL.md"
+        lines = skill.read_text().splitlines()
+        description = next(line for line in lines if line.startswith("description:"))
+        rows = self.routing_table_lines("video-editing")
+        for intent in ("color correction", "color grading"):
+            with self.subTest(intent=intent):
+                self.assertIn(intent, description.casefold())
+                matches = [
+                    link.destination
+                    for link in reference_validator.markdown_destinations(skill)
+                    if link.line in rows and intent in lines[link.line - 1].casefold()
+                ]
+                self.assertEqual(["references/visuals-and-media.md"], matches)
+                self.assertIn(
+                    "`editing_set_color_correction`",
+                    (skill.parent / matches[0]).read_text(),
+                )
+
     def test_discovery_does_not_claim_exclusive_ownership_of_returned_ids(self) -> None:
         handoff = " ".join(
             (

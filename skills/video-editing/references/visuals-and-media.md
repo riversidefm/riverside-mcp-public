@@ -1,6 +1,6 @@
 # Visuals and media
 
-Changing what the frame looks like — layout, crop, overlays, inserted scenes,
+Changing what the frame looks like — layout, crop, color, overlays, inserted scenes,
 text, lower-thirds, added audio, stock.
 
 Parameters, values, and defaults come from the live tool schemas and
@@ -21,11 +21,25 @@ here. This file covers only the choices those sources cannot make for you.
 - `editing_set_visual_crop` applies one static, normalized crop to a clip or a
   track, framed from its first visible frame. A crop that changes over time is
   not this tool — that is a `modify_crop` operation inside `editing_batch`.
-- Color grading is not among the operations this file walks you through. The
-  color controls it does cover are the text tools' color override and whatever
-  the guide's current operation list exposes through batch. If the user asks for
-  grading, check the guide's current operation list and the live tool surface —
-  this file's silence about a capability is not evidence that it is missing.
+
+## Color correction and grading
+
+On a classic (RSTL) edit, resolve exactly one visual clip or track ID per
+correction from the current timeline. Use `editing_read_timeline_in_range` if
+needed. A track change affects all its clips. These tools cannot grade HTML.
+
+Every correction, including a keyframe, needs at least one user-requested
+adjustment. Send only those adjustments. If the target or change is unclear,
+missing or invalid under the live schema or operation guide, stop and ask.
+Never guess or clamp.
+
+- For a static change from the first visible frame, use
+  `editing_set_color_correction` directly when available. Pass the latest
+  revision as `expectedRevision`.
+- For advanced or time-varying grading or an atomic set of changes, read
+  `editing_get_editing_guide` and use its color keyframe operation in
+  `editing_batch`. Explain the explicit timing and which changes must succeed
+  together.
 
 ## Layered on top versus growing the timeline
 
