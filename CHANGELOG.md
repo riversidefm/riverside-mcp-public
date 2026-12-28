@@ -24,6 +24,13 @@ Also keep `.cursor-plugin/plugin.json`'s `"version"` in sync with the Claude
 manifest — the two packages ship from the same repo and are expected to move
 together.
 
+## [0.13.0] - 2026-12-28
+
+Video editing now routes static color correction and grading on a single
+clip or track in a classic edit to `editing_set_color_correction`. The skill
+asks for clarification when the target or adjustment is unclear and keeps
+advanced, time-varying and atomic changes in `editing_batch`.
+
 ## [0.12.0] - 2026-12-04
 
 Studio prep: put a prep doc into a studio's teleprompter script (STU-5255).

@@ -1,6 +1,6 @@
 ---
 name: video-editing
-description: Use when the user wants to cut, trim, clean up, caption, lay out, crop, brand, add overlays, stock media or music to, or otherwise change the content of a Riverside edit, or to turn a raw recording into an editable edit. Not for browsing or searching existing content (see content-discovery), and not for publishing to social platforms (see social-publishing). If the question is whether an editing error is really an authentication or connection problem, use setup first.
+description: Use when the user wants to change a Riverside edit (cuts, trims, cleanup, captions, layout, crop, color correction, color grading, branding, overlays, stock media or music) or turn a raw recording into an editable edit. For browsing or searching existing content, use content-discovery. For publishing to social platforms, use social-publishing. If the question is whether an editing error is really an authentication or connection problem, use setup first.
 ---
 
 # Video editing
@@ -133,7 +133,7 @@ condition selects the Edit lifecycle row below.
 | Keep, remove, or move transcript-selected speech | [Transcript editing](references/transcript-editing.md) |
 | Cut, reorder, clean up, restore, or adjust audio | [Cuts and audio](references/cuts-and-audio.md) |
 | Apply captions, presets, or a brand kit | [Captions and brand](references/captions-and-brand.md) |
-| Change layout/crop/visual media, place existing assets, or use stock | [Visuals and media](references/visuals-and-media.md) |
+| Change layout, crop or visual media, apply color correction or color grading, place existing assets, or use stock | [Visuals and media](references/visuals-and-media.md) |
 
 **Routing contract:** Before the first Riverside workflow call, evaluate every
 row against the observable request and state. Read every matching reference and
