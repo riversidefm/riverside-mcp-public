@@ -21,7 +21,9 @@ Every tool-name-shaped token in `skills/**/*.md` and `README.md` is either
   3. an explicitly allowlisted non-tool identifier in NOT_A_TOOL below, or
   4. an explicitly allowlisted non-tool glob in NOT_A_TOOL_GLOBS below.
 
-Anything else fails the build.
+Anything else fails the build. Only `skills/<skill-name>/SKILL.md` is a valid
+entrypoint, with a single level of directly linked `references/*.md`. Scan
+all Markdown recursively even when an entrypoint is misplaced.
 
 WHY STRICT-BY-DEFAULT
 ---------------------
@@ -87,6 +89,8 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+
+from skill_layout import check_skill_location
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = REPO_ROOT / "expected-tools.txt"
@@ -225,8 +229,12 @@ def glob_suggestion(prefix: str, expected: set[str]) -> str:
 
 
 def scan_file(path: Path, expected: set[str], namespaces: set[str]) -> None:
-    text = path.read_text()
     rel = path.relative_to(REPO_ROOT)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        fail(f"{rel}: cannot be read as UTF-8 ({error})")
+        return
     line_starts = [0]
     for line in text.splitlines(keepends=True):
         line_starts.append(line_starts[-1] + len(line))
@@ -305,6 +313,11 @@ def main() -> int:
         return report()
 
     for path in paths:
+        if path.name == "SKILL.md":
+            check_skill_location(path, REPO_ROOT, fail)
+            if path.is_symlink() or not path.is_file():
+                fail(f"{path.relative_to(REPO_ROOT)}: SKILL.md must be a regular file without symlinks")
+                continue
         scan_file(path, expected, namespaces)
 
     if not errors:
