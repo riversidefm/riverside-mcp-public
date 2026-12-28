@@ -599,9 +599,9 @@ def check_skills(manifest: dict, mcp_names: set[str]) -> None:
         fail(f"{where}: `skills` should be './skills/', got {raw!r}")
 
     root = repo_root()
-    skill_files = discover_skills(skills_dir, root, fail)
+    skill_files = discover_skills(root, fail)
     if not skill_files:
-        fail(f"{where}: `skills` ({raw!r}) contains no */SKILL.md files")
+        fail("skills/: contains no */SKILL.md files")
         return
 
     present = {p.parent.name for p in skill_files}

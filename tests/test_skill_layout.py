@@ -1,5 +1,6 @@
 """Exercise each skill gate against the same package, as invoked by CI."""
 
+import json
 import shutil
 import subprocess
 import sys
@@ -34,20 +35,57 @@ class SkillLayoutTests(unittest.TestCase):
         self.assertNotIn("Traceback", result.stderr)
         return result.stderr
 
+    def set_skills_directory(self, host: str, directory: str) -> None:
+        manifest = self.root / f".{host}-plugin/plugin.json"
+        data = json.loads(manifest.read_text())
+        data["skills"] = directory
+        manifest.write_text(json.dumps(data))
+
+    def add_entrypoint(self, relative_path: str) -> None:
+        path = self.root / relative_path
+        path.parent.mkdir(parents=True)
+        path.write_text(f"---\nname: {path.parent.name}\ndescription: Example.\n---\n")
+
     def test_nested_entry_is_rejected_alongside_valid_flat_skills(self) -> None:
         for gate in GATES:
             with self.subTest(gate=gate, layout="flat"):
                 self.run_gate(gate, 0)
 
         nested = "skills/group/nested/SKILL.md"
-        path = self.root / nested
-        path.parent.mkdir(parents=True)
-        path.write_text("---\nname: nested\ndescription: A valid description.\n---\n")
+        self.add_entrypoint(nested)
         for gate in GATES:
             with self.subTest(gate=gate, layout="nested"):
                 error = self.run_gate(gate, 1)
                 self.assertIn(nested, error)
                 self.assertIn("skills/<skill-name>/SKILL.md", error)
+
+    def test_manifest_cannot_make_a_nested_entry_look_flat(self) -> None:
+        nested = "skills/group/nested/SKILL.md"
+        self.add_entrypoint(nested)
+        for host, gate in (("cursor", "cursor_package"), ("codex", "openai_package")):
+            with self.subTest(host=host):
+                self.set_skills_directory(host, "./skills/group/")
+                error = self.run_gate(gate, 1)
+                self.assertIn(nested, error)
+                self.assertIn("skills/<skill-name>/SKILL.md", error)
+
+    def test_cursor_cannot_load_skills_outside_the_shared_root(self) -> None:
+        self.add_entrypoint("other/example/SKILL.md")
+        self.set_skills_directory("cursor", "other/")
+
+        error = self.run_gate("cursor_package", 1)
+        self.assertIn(".cursor-plugin/plugin.json", error)
+        self.assertIn("skills/", error)
+
+    def test_unreadable_flat_skill_does_not_hide_a_redirected_entry(self) -> None:
+        self.set_skills_directory("cursor", "./skills/group/")
+        self.add_entrypoint("skills/group/nested/SKILL.md")
+        (self.root / "skills/setup/SKILL.md").write_bytes(b"\xff")
+
+        error = self.run_gate("cursor_package", 1)
+        self.assertIn("skills/group/nested/SKILL.md", error)
+        self.assertIn("skills/setup/SKILL.md", error)
+        self.assertIn(".cursor-plugin/plugin.json", error)
 
     def test_bad_nested_entry_does_not_abort_recursive_tool_checks(self) -> None:
         group = self.root / "skills/group"

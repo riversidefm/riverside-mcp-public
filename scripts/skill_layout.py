@@ -36,28 +36,27 @@ def tree_entries(
 
 
 def check_skill_location(
-    path: Path, skills_dir: Path, fail: Callable[[str], None]
+    path: Path, repo_root: Path, fail: Callable[[str], None]
 ) -> bool:
-    if path.parent.parent != skills_dir:
+    if path.parent.parent != repo_root / "skills":
         fail(
-            f"{path.relative_to(skills_dir.parent)}: unsupported skill entrypoint. "
+            f"{path.relative_to(repo_root)}: unsupported skill entrypoint. "
             "Only skills/<skill-name>/SKILL.md is supported."
         )
         return False
     return True
 
 
-def discover_skills(
-    skills_dir: Path, repo_root: Path, fail: Callable[[str], None]
-) -> list[Path]:
+def discover_skills(repo_root: Path, fail: Callable[[str], None]) -> list[Path]:
     """Report misplaced entrypoints but keep checking all valid flat skills."""
+    skills_dir = repo_root / "skills"
     skills = []
     if skills_dir.is_symlink():
         fail(f"{skills_dir.relative_to(repo_root)}: skills directory is a symlink")
         return []
     for path, mode in tree_entries(skills_dir, repo_root, fail):
         if path.name == "SKILL.md":
-            if not check_skill_location(path, skills_dir, fail):
+            if not check_skill_location(path, repo_root, fail):
                 continue
             if not stat.S_ISREG(mode):
                 fail(f"{path.relative_to(repo_root)}: SKILL.md must be a regular file without symlinks")

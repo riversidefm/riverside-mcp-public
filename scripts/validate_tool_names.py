@@ -314,7 +314,7 @@ def main() -> int:
 
     for path in paths:
         if path.name == "SKILL.md":
-            check_skill_location(path, REPO_ROOT / "skills", fail)
+            check_skill_location(path, REPO_ROOT, fail)
             if path.is_symlink() or not path.is_file():
                 fail(f"{path.relative_to(REPO_ROOT)}: SKILL.md must be a regular file without symlinks")
                 continue

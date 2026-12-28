@@ -138,7 +138,11 @@ def check_frontmatter_field(skill_md: Path, frontmatter_lines: list[str], field:
 
 
 def check_skill_frontmatter(skill_md: Path) -> None:
-    text = skill_md.read_text()
+    try:
+        text = skill_md.read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        fail(f"{skill_md.relative_to(REPO_ROOT)}: cannot be read as UTF-8 ({error})")
+        return
     if not text.startswith("---\n"):
         fail(f"{skill_md.relative_to(REPO_ROOT)}: missing frontmatter (must start with `---`)")
         return
@@ -186,9 +190,11 @@ def main() -> int:
     if skills_raw:
         skills_dir = resolve_relative(skills_raw, "skills")
         if skills_dir is not None:
-            skill_files = discover_skills(skills_dir, REPO_ROOT, fail)
+            if skills_dir != REPO_ROOT / "skills":
+                fail(f".cursor-plugin/plugin.json: `skills` must point to skills/, got {skills_raw!r}")
+            skill_files = discover_skills(REPO_ROOT, fail)
             if not skill_files:
-                fail(f".cursor-plugin/plugin.json: `skills` ({skills_raw!r}) contains no */SKILL.md files")
+                fail("skills/: contains no */SKILL.md files")
             for skill_md in skill_files:
                 check_skill_frontmatter(skill_md)
     else:

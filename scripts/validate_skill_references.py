@@ -729,8 +729,7 @@ def report() -> int:
 
 
 def main() -> int:
-    skills_dir = REPO_ROOT / "skills"
-    skill_files = discover_skills(skills_dir, REPO_ROOT, fail)
+    skill_files = discover_skills(REPO_ROOT, fail)
     if not skill_files:
         fail("skills/: no */SKILL.md files found; reference validation cannot run")
         return report()
